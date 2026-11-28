@@ -69,6 +69,14 @@ The JavaScript business rules engine processes retail records and applies:
 
 [View JavaScript Business Rules](assets/code/retailguard_business_rules.js)
 
+## Guardrails
+
+- **Explainable alerts:** Every flag is based on defined business rules.
+- **No automatic fraud claims:** An alert is an investigation signal, not proof of fraud.
+- **Human-in-the-loop:** Final investigation decisions require manager verification.
+- **Data quality first:** Missing or duplicate inputs are flagged before relying on results.
+- **Data transparency:** Synthetic stock-movement fields are clearly identified as demonstration data.
+
 ## Current Project Status
 
 This is a working rule-based prototype demonstrating retail data processing, business-rule validation, anomaly flagging and KPI aggregation.
