@@ -57,6 +57,18 @@ The dataset includes inventory, discount and customer returns indicators. Some s
 - [Workflow screenshot](assets/screenshots/n8nWorkflowRetailGuard_DataAnalyst_AnjuAbhilash.jpeg)
 - [Project poster](assets/poster/Retailguard-AI_Poster.png)
 
+## Business Rules Implementation
+
+The JavaScript business rules engine processes retail records and applies:
+- Inventory variance calculation
+- Discount threshold alerts
+- Customer returns alerts
+- Data-quality validation
+- Review-priority classification
+- Recommended investigation checks
+
+[View JavaScript Business Rules](assets/code/retailguard_business_rules.js)
+
 ## Current Project Status
 
 This is a working rule-based prototype demonstrating retail data processing, business-rule validation, anomaly flagging and KPI aggregation.
