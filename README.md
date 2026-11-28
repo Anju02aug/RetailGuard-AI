@@ -74,6 +74,18 @@ My contribution focused on:
 - Supporting stock reconciliation and review-priority calculations.
 - Defining summary KPIs and documenting the workflow.
 
+  ## Project Demonstration
+
+Watch the two video for a better understanding of RetailGuard AI workflow demonstration:
+
+
+Explore the RetailGuard AI workflow through the following video demonstrations:
+
+1. [▶ Watch Demo 1 – RetailGuard AI](https://www.loom.com/share/45ca60ee3d58453b837751dfabfa7b2f)
+2. [▶ Watch Demo 2 – RetailGuard AI](https://www.loom.com/share/5ebb583c051b45a38ef511aaeb817fb4)
+
+*Both demonstrations are hosted on Loom.*
+
 ## Responsible Investigation
 
 RetailGuard AI is designed to support human decision-making. It highlights unusual records for review and does not automatically declare fraud or assign blame.
