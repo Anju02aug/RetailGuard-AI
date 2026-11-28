@@ -1,0 +1,130 @@
+{
+  "name": "The RetailGuardAI_Inventory Investigation_Anju Abhilash",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        208,
+        16
+      ],
+      "id": "f875f7e1-812a-4825-bebd-9176991a3282",
+      "name": "RetailGuard AI - Inventory Investigation On demand execution"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\nconst seenCaseIds = new Set();\n\nconst num = (value) => {\n  if (value === null || value === undefined || value === '') return null;\n  const n = Number(value);\n  return Number.isFinite(n) ? n : null;\n};\n\nreturn items.map((item) => {\n  const r = item.json;\n  const caseId = r[\"Case ID\"];\n  const duplicateCaseId = caseId ? seenCaseIds.has(caseId) : false;\n  if (caseId) seenCaseIds.add(caseId);\n\n  const opening = num(r[\"Synthetic Opening Stock\"]);\n  const received = num(r[\"Synthetic Purchases Received\"]);\n  const customerReturns = num(r[\"Synthetic Customer Returns Restocked\"]);\n  const sold = num(r[\"Source Units Sold\"]);\n  const supplierReturns = num(r[\"Synthetic Supplier Returns\"]);\n  const actualClosing = num(r[\"Synthetic Actual Closing Stock\"]);\n\n  const required = [\n    opening, received, customerReturns, sold,\n    supplierReturns, actualClosing\n  ];\n\n  const missingStockInputs = required.some(v => v === null);\n\n  let expectedClosing = null;\n  let variance = null;\n\n  if (!missingStockInputs) {\n    expectedClosing =\n      opening + received + customerReturns - sold - supplierReturns;\n    variance = actualClosing - expectedClosing;\n  }\n\n  const discount = num(r[\"Source Discount (%)\"]);\n  const inventoryAlert =\n    variance !== null && Math.abs(variance) >= 5;\n  const discountAlert = discount !== null && discount >= 20;\n  const returnsAlert =\n    customerReturns !== null && customerReturns >= 4;\n\n  const alerts = [];\n  if (inventoryAlert) alerts.push(\"INVENTORY_VARIANCE\");\n  if (discountAlert) alerts.push(\"HIGH_DISCOUNT\");\n  if (returnsAlert) alerts.push(\"HIGH_CUSTOMER_RETURNS\");\n\n  const missingIdentity =\n    !caseId || !r[\"Date\"] || !r[\"Store ID\"] || !r[\"Product ID\"];\n\n  const validationIssues = [];\n  if (missingIdentity) validationIssues.push(\"Missing case/date/store/product identity\");\n  if (duplicateCaseId) validationIssues.push(\"Duplicate Case ID\");\n  if (missingStockInputs) validationIssues.push(\"Inventory variance unavailable: required stock inputs missing\");\n\n  let nextCheck = \"Review the source record and confirm the transaction details.\";\n  if (inventoryAlert) {\n    nextCheck = \"Verify physical stock count, goods received, sales, returns and supplier-return records.\";\n  } else if (discountAlert) {\n    nextCheck = \"Check discount authorisation and the promotion or transaction record.\";\n  } else if (returnsAlert) {\n    nextCheck = \"Verify returned units and confirm that restocked units were physically returned to inventory.\";\n  }\n\n  const summary = alerts.length\n    ? `Review requested: ${alerts.join(\", \")}. This is a rule-based flag, not proof of fraud.`\n    : \"No configured alert rule was triggered. This does not guarantee the record is error-free.\";\n\n  return {\n    json: {\n      ...r,\n      \"Data Status\": validationIssues.length ? \"REVIEW_DATA\" : \"VALIDATED_FOR_RULES\",\n      \"Validation Issues\": validationIssues.join(\"; \"),\n      \"Expected Closing Stock (Calculated)\": expectedClosing,\n      \"Inventory Variance (Calculated)\": variance,\n      \"Inventory Alert\": inventoryAlert,\n      \"Discount Alert\": discountAlert,\n      \"Returns Alert\": returnsAlert,\n      \"Alert Types\": alerts.join(\", \"),\n      \"Review Priority\": alerts.length ? \"Review Required\" : \"No Rule Triggered\",\n      \"Investigation Summary\": summary,\n      \"Recommended Next Check\": nextCheck,\n      \"Data Provenance\": \"Source fields retained; synthetic movement fields are demonstration data\"\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        16
+      ],
+      "id": "a0fd9fe7-cbed-4cff-8637-17cb37c4c3c4",
+      "name": "Code in JavaScript Business rules engine"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $input.all().map(item => item.json);\n\nconst count = (field) =>\n  rows.filter(row => row[field] === true).length;\n\nreturn [{\n  json: {\n    totalRecords: rows.length,\n    inventoryAlerts: count(\"Inventory Alert\"),\n    discountAlerts: count(\"Discount Alert\"),\n    returnsAlerts: count(\"Returns Alert\"),\n    recordsRequiringReview: rows.filter(\n      row => row[\"Review Priority\"] === \"Review Required\"\n    ).length,\n    recordsWithValidationIssues: rows.filter(\n      row => row[\"Validation Issues\"]\n    ).length\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        16
+      ],
+      "id": "cb03d0a9-bb80-4f57-82c4-539b2b77a95a",
+      "name": "Summary Node KPI aggregation and exception reporting"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        16
+      ],
+      "id": "e0e209dc-9cb0-4cb3-9f0a-62762ee92617",
+      "name": "Data parsing and transformation Extract from File "
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/Anju02aug/RetailGuard-AI/main/retailguard_cases.xlsx",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        16
+      ],
+      "id": "b995a4c2-037a-4c31-bde5-913eaf801ef9",
+      "name": "API-based Data Ingestion HTTP Request"
+    }
+  ],
+  "connections": {
+    "RetailGuard AI - Inventory Investigation On demand execution": {
+      "main": [
+        [
+          {
+            "node": "API-based Data Ingestion HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript Business rules engine": {
+      "main": [
+        [
+          {
+            "node": "Summary Node KPI aggregation and exception reporting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data parsing and transformation Extract from File ": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript Business rules engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API-based Data Ingestion HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Data parsing and transformation Extract from File ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null
+}
